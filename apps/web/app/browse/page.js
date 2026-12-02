@@ -58,8 +58,8 @@ function HomeContent() {
 
   const queryParams = {
     q: search || undefined,
-    page,
-    limit: 200,
+    page: isAuthenticated ? page : 1,
+    limit: isAuthenticated ? 200 : 6,
     location: filters.location || undefined,
     remote: filters.remoteOnly ? 'true' : undefined,
     minStipend: filters.minStipend || undefined,
@@ -71,7 +71,7 @@ function HomeContent() {
   };
 
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
-    queryKey: ['internships', queryParams],
+    queryKey: ['internships', queryParams, isAuthenticated],
     queryFn: () => fetchInternships(queryParams),
     placeholderData: (prev) => prev,
     staleTime: 15000,
@@ -128,7 +128,7 @@ function HomeContent() {
 
   const totalResults = data?.pagination?.total || 0;
   const allOpenings = data?.data || [];
-  const displayedOpenings = allOpenings;
+  const displayedOpenings = isAuthenticated ? allOpenings : allOpenings.slice(0, 6);
   const isBackendRefreshing = Boolean(data?.meta?.isRefreshing || manualSyncing);
   const lastRefreshedStr = data?.meta?.lastRefreshedAt
     ? new Date(data.meta.lastRefreshedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
@@ -312,13 +312,33 @@ function HomeContent() {
                   ))}
                 </div>
 
-                {/* Full Pagination across all active internships */}
-                {(data?.pagination?.totalPages || 1) > 1 && (
-                  <Pagination 
-                    currentPage={page} 
-                    totalPages={data?.pagination?.totalPages || 1} 
-                    onPageChange={setPage} 
-                  />
+                {/* Show full pagination for registered users, or 6-item registration gate for guests */}
+                {isAuthenticated ? (
+                  (data?.pagination?.totalPages || 1) > 1 && (
+                    <Pagination 
+                      currentPage={page} 
+                      totalPages={data?.pagination?.totalPages || 1} 
+                      onPageChange={setPage} 
+                    />
+                  )
+                ) : (
+                  <div className="mt-10 bg-gradient-to-r from-blue-950 via-slate-900 to-indigo-950 rounded-2xl p-6 sm:p-8 text-white text-center shadow-xl border border-blue-800/80 relative overflow-hidden">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold mb-3">
+                      🔒 Preview Mode: Showing 6 of {totalResults} Active Internships
+                    </div>
+                    <h3 className="text-xl sm:text-2xl font-black mb-2">
+                      Register to Unlock All {totalResults} Internships & Apply
+                    </h3>
+                    <p className="text-blue-100 text-xs sm:text-sm max-w-xl mx-auto mb-6 leading-relaxed">
+                      Unregistered visitors can preview 6 internships. Create your free student account to unlock all {totalResults} verified India tech internships (stipend ₹40k+) and direct ATS apply links.
+                    </p>
+                    <Link
+                      href={`/login?mode=register&redirect=${encodeURIComponent('/browse')}`}
+                      className="inline-block px-8 py-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm rounded-xl shadow-lg transition-all hover:scale-105 active:scale-95"
+                    >
+                      🔒 Register to Unlock All {totalResults} Internships & Apply →
+                    </Link>
+                  </div>
                 )}
               </>
             ) : (

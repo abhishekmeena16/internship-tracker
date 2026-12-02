@@ -16,10 +16,10 @@ export default function HomePage() {
   const [heroSearch, setHeroSearch] = useState('');
   const [activeTab, setActiveTab] = useState('ALL');
 
-  // Fetch all active verified internships for instant live browsing & tab filtering
+  // Preview 6 internships for unregistered visitors, or all active internships for registered users
   const { data: recentJobs, isLoading: jobsLoading } = useQuery({
-    queryKey: ['recent-internships'],
-    queryFn: () => fetchInternships({ limit: 200, sort: 'newest' }),
+    queryKey: ['recent-internships', isAuthenticated],
+    queryFn: () => fetchInternships({ limit: isAuthenticated ? 200 : 6, sort: 'newest' }),
     refetchInterval: 30000,
   });
 
@@ -233,7 +233,8 @@ export default function HomePage() {
               if (activeTab === 'ALL') return true;
               return job.roleCategory === activeTab;
             });
-            const displayed = filtered;
+            const displayed = isAuthenticated ? filtered : filtered.slice(0, 6);
+            const totalOpenCount = statsData?.totalOpen ?? recentJobs?.pagination?.total ?? filtered.length;
 
             return displayed.length > 0 ? (
               <>
@@ -242,6 +243,26 @@ export default function HomePage() {
                     <InternshipCard key={internship.id} internship={internship} />
                   ))}
                 </div>
+
+                {!isAuthenticated && (
+                  <div className="mt-8 bg-gradient-to-r from-blue-950 via-slate-900 to-indigo-950 rounded-2xl p-6 sm:p-8 text-white text-center shadow-lg border border-blue-800">
+                    <div className="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold mb-2">
+                      🔒 Preview Mode: Showing 6 of {totalOpenCount} Internships
+                    </div>
+                    <h3 className="text-xl sm:text-2xl font-black mb-2">
+                      Register to Unlock All {totalOpenCount} Opportunities & Apply
+                    </h3>
+                    <p className="text-blue-100 text-xs sm:text-sm max-w-lg mx-auto mb-5 leading-relaxed">
+                      Unregistered visitors can preview 6 opportunities. Register for free with your email to unlock all {totalOpenCount} verified India tech internships (₹40k+ stipend) and apply directly.
+                    </p>
+                    <Link
+                      href="/login?mode=register&redirect=/browse"
+                      className="inline-block px-8 py-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm rounded-xl shadow-md transition-all hover:scale-105"
+                    >
+                      🔒 Register to Unlock All {totalOpenCount} Internships & Apply →
+                    </Link>
+                  </div>
+                )}
               </>
             ) : (
               <div className="bg-white p-12 text-center rounded-2xl border border-gray-200">

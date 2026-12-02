@@ -295,28 +295,44 @@ export default function InternshipDetailClient({ internship }) {
               </button>
             </div>
 
-            <a
-              href={applyUrl || '#'}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={handleCopyJobId}
-              className={`inline-block w-full md:w-auto px-10 py-4 text-xl font-extrabold rounded-lg shadow-md transition-all ${
-                isOpen
-                ? 'bg-blue-600 text-white hover:bg-blue-700 hover:shadow-lg hover:-translate-y-1'
-                : 'bg-gray-200 text-gray-500 cursor-not-allowed pointer-events-none'
-              }`}
-            >
-              {isOpen ? `Apply Directly at ${companyName} →` : 'Application Closed'}
-            </a>
-            {isOpen && (
-              <div className="mt-3 text-xs text-gray-500 max-w-xl mx-auto space-y-1.5">
-                <p className="font-medium text-gray-700">
-                  ↗ Opens official application page: <a href={applyUrl || '#'} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline font-mono break-all">{applyUrl}</a>
-                </p>
-                <p className="text-gray-500">
-                  Clicking will open the exact requisition application form at {companyName}.
-                </p>
-              </div>
+            {isOpen ? (
+              isAuthenticated ? (
+                <>
+                  <a
+                    href={applyUrl || '#'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={handleCopyJobId}
+                    className="inline-block w-full md:w-auto px-10 py-4 text-xl font-extrabold rounded-lg shadow-md transition-all bg-blue-600 text-white hover:bg-blue-700 hover:shadow-lg hover:-translate-y-1"
+                  >
+                    {`Apply Directly at ${companyName} →`}
+                  </a>
+                  <div className="mt-3 text-xs text-gray-500 max-w-xl mx-auto space-y-1.5">
+                    <p className="font-medium text-gray-700">
+                      ↗ Opens official application page: <a href={applyUrl || '#'} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline font-mono break-all">{applyUrl}</a>
+                    </p>
+                    <p className="text-gray-500">
+                      Clicking will open the exact requisition application form at {companyName}.
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href={`/login?mode=register&redirect=${encodeURIComponent(`/internships/${id}`)}&applyUrl=${encodeURIComponent(applyUrl || '')}&company=${encodeURIComponent(companyName)}&title=${encodeURIComponent(title || '')}`}
+                    className="inline-block w-full md:w-auto px-10 py-4 text-xl font-extrabold rounded-lg shadow-md transition-all bg-amber-500 text-slate-950 hover:bg-amber-400 hover:shadow-lg hover:-translate-y-1"
+                  >
+                    {`🔒 Register to Apply at ${companyName} →`}
+                  </Link>
+                  <p className="mt-3 text-xs text-gray-500 max-w-xl mx-auto">
+                    Free student registration unlocks direct ATS application links and all active high-stipend internships.
+                  </p>
+                </>
+              )
+            ) : (
+              <span className="inline-block w-full md:w-auto px-10 py-4 text-xl font-extrabold rounded-lg shadow-md bg-gray-200 text-gray-500 cursor-not-allowed">
+                Application Closed
+              </span>
             )}
           </div>
         </div>

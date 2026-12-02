@@ -44,8 +44,9 @@ function LoginForm() {
     }
   }, [isAuthenticated, redirectUrl, applyUrl, router]);
 
+  const initialMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
   // Mode: 'login' | 'register' | 'otp'
-  const [authMode, setAuthMode] = useState('login');
+  const [authMode, setAuthMode] = useState(initialMode);
 
   // Form states
   const [email, setEmail] = useState('');

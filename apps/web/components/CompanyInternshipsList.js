@@ -87,10 +87,10 @@ export default function CompanyInternshipsList({ internships, company }) {
               : `Sign in or register for free to unlock direct ATS application links and track your applications.`}
           </p>
           <Link
-            href={`/login?redirect=${encodeURIComponent(`/companies/${company.slug}`)}`}
-            className="inline-block px-8 py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm rounded-xl shadow-md transition-all hover:scale-105"
+            href={`/login?mode=register&redirect=${encodeURIComponent(`/companies/${company.slug}`)}`}
+            className="inline-block px-8 py-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm rounded-xl shadow-md transition-all hover:scale-105"
           >
-            Sign In to Unlock All Roles & Apply →
+            🔒 Register to Unlock All Roles & Apply →
           </Link>
         </div>
       )}
