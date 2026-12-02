@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { fetchInternships, fetchCompanies } from '../lib/api';
+import { fetchInternships, fetchCompanies, fetchTrackerStats } from '../lib/api';
 import SearchBar from '../components/SearchBar';
 import InternshipCard from '../components/InternshipCard';
 import SkeletonList from '../components/Skeleton';
@@ -16,16 +16,25 @@ export default function HomePage() {
   const [heroSearch, setHeroSearch] = useState('');
   const [activeTab, setActiveTab] = useState('ALL');
 
-  // Fetch 6 verified internships for guests, or full page for authenticated users
+  // Fetch all active verified internships for instant live browsing & tab filtering
   const { data: recentJobs, isLoading: jobsLoading } = useQuery({
-    queryKey: ['recent-internships', isAuthenticated],
-    queryFn: () => fetchInternships({ limit: isAuthenticated ? 18 : 6, sort: 'newest' }),
+    queryKey: ['recent-internships'],
+    queryFn: () => fetchInternships({ limit: 200, sort: 'newest' }),
+    refetchInterval: 30000,
+  });
+
+  // Fetch live DB stats
+  const { data: statsData } = useQuery({
+    queryKey: ['tracker-stats'],
+    queryFn: () => fetchTrackerStats(),
+    refetchInterval: 30000,
   });
 
   // Fetch top hiring companies that actually have active openings
   const { data: companiesData } = useQuery({
     queryKey: ['featured-companies'],
     queryFn: () => fetchCompanies({ limit: 18, hiringOnly: 'true', sort: 'openings' }),
+    refetchInterval: 60000,
   });
 
   const handleSearchSubmit = (query) => {
@@ -126,16 +135,16 @@ export default function HomePage() {
             <p className="text-xs sm:text-sm font-semibold text-gray-500 mt-1 uppercase tracking-wider">Verified Working Links</p>
           </div>
           <div className="pt-4 md:pt-0">
-            <p className="text-3xl sm:text-4xl font-black text-indigo-700">350</p>
+            <p className="text-3xl sm:text-4xl font-black text-indigo-700">{statsData?.totalCompanies ? statsData.totalCompanies.toLocaleString() : '1,300+'}</p>
             <p className="text-xs sm:text-sm font-semibold text-gray-500 mt-1 uppercase tracking-wider">Tracked Tech Firms</p>
           </div>
           <div className="pt-4 md:pt-0">
-            <p className="text-3xl sm:text-4xl font-black text-emerald-600">110+</p>
-            <p className="text-xs sm:text-sm font-semibold text-gray-500 mt-1 uppercase tracking-wider">Actively Hiring Now</p>
+            <p className="text-3xl sm:text-4xl font-black text-emerald-600">{statsData?.totalOpen ?? recentJobs?.pagination?.total ?? '...'}</p>
+            <p className="text-xs sm:text-sm font-semibold text-gray-500 mt-1 uppercase tracking-wider">Verified Open Roles</p>
           </div>
           <div className="pt-4 md:pt-0">
-            <p className="text-3xl sm:text-4xl font-black text-amber-600">₹40k–1.5L</p>
-            <p className="text-xs sm:text-sm font-semibold text-gray-500 mt-1 uppercase tracking-wider">Real Monthly Stipends</p>
+            <p className="text-3xl sm:text-4xl font-black text-amber-600">₹40k–2.5L</p>
+            <p className="text-xs sm:text-sm font-semibold text-gray-500 mt-1 uppercase tracking-wider">Verified Monthly Stipends</p>
           </div>
         </div>
       </section>
@@ -190,7 +199,7 @@ export default function HomePage() {
             href="/browse"
             className="inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-4 py-2 rounded-xl transition-colors"
           >
-            Browse All 150+ Open Roles →
+            Browse All {statsData?.totalOpen ?? recentJobs?.pagination?.total ?? ''} Open Roles →
           </Link>
         </div>
 
@@ -224,7 +233,7 @@ export default function HomePage() {
               if (activeTab === 'ALL') return true;
               return job.roleCategory === activeTab;
             });
-            const displayed = isAuthenticated ? filtered : filtered.slice(0, 6);
+            const displayed = filtered;
 
             return displayed.length > 0 ? (
               <>
@@ -233,26 +242,6 @@ export default function HomePage() {
                     <InternshipCard key={internship.id} internship={internship} />
                   ))}
                 </div>
-
-                {!isAuthenticated && (
-                  <div className="mt-8 bg-gradient-to-r from-blue-950 via-slate-900 to-indigo-950 rounded-2xl p-6 sm:p-8 text-white text-center shadow-lg border border-blue-800">
-                    <div className="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold mb-2">
-                      🔒 Showing Preview of 6 Internships
-                    </div>
-                    <h3 className="text-xl sm:text-2xl font-black mb-2">
-                      Sign In to Unlock All Opportunities & Apply
-                    </h3>
-                    <p className="text-blue-100 text-xs sm:text-sm max-w-lg mx-auto mb-5 leading-relaxed">
-                      You are previewing 6 opportunities with login to apply restriction. Sign in with your email to unlock all verified CSE internships across India and get direct ATS application access.
-                    </p>
-                    <Link
-                      href="/login?redirect=/browse"
-                      className="inline-block px-8 py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm rounded-xl shadow-md transition-all hover:scale-105"
-                    >
-                      Sign In to Unlock All Internships & Apply →
-                    </Link>
-                  </div>
-                )}
               </>
             ) : (
               <div className="bg-white p-12 text-center rounded-2xl border border-gray-200">
@@ -293,7 +282,7 @@ export default function HomePage() {
               <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">Top Companies Hiring in India</h2>
             </div>
             <Link href="/companies" className="text-sm font-bold text-blue-600 hover:underline">
-              See All 350 Listed Companies →
+              See All {statsData?.totalCompanies ? statsData.totalCompanies.toLocaleString() : '1,300+'} Listed Companies →
             </Link>
           </div>
 

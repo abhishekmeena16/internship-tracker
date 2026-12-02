@@ -11,13 +11,13 @@ const router = Router();
  */
 router.get('/', async (req, res, next) => {
   try {
-    // ── STALE-WHILE-REVALIDATE: Auto-sync newly opened roles if stale (> 15m) ──
+    // ── STALE-WHILE-REVALIDATE: Auto-sync newly opened roles if stale (> 10m) ──
     try {
       const sched = getSchedulerStatus();
-      const STALE_THRESHOLD_MS = 15 * 60 * 1000;
+      const STALE_THRESHOLD_MS = 10 * 60 * 1000;
       const isStale = !sched.lastRunAt || (Date.now() - new Date(sched.lastRunAt).getTime() > STALE_THRESHOLD_MS);
       if (isStale && !sched.isRunning) {
-        console.log(`[Auto-Sync] Data is older than 15 mins (or not yet run). Triggering automated background refresh...`);
+        console.log(`[Auto-Sync] Data is older than 10 mins (or not yet run). Triggering automated background refresh...`);
         triggerLiveSync('STALE_AUTO_REVALIDATE').catch(err => {
           console.error('[Auto-Sync] Automated refresh error:', err.message);
         });
@@ -178,12 +178,16 @@ router.get('/', async (req, res, next) => {
       }
     }
 
-    // Build sort clause
-    let orderBy = { postedAt: 'desc' }; // default newest
+    // Build sort clause (keep NULL postedAt values last so newly discovered/dated postings surface first)
+    let orderBy = [
+      { postedAt: { sort: 'desc', nulls: 'last' } },
+      { lastVerifiedAt: 'desc' },
+      { id: 'desc' }
+    ];
     if (sort === 'stipend') {
-      orderBy = { stipendMax: 'desc' };
+      orderBy = [{ stipendMax: { sort: 'desc', nulls: 'last' } }, { lastVerifiedAt: 'desc' }];
     } else if (sort === 'deadline') {
-      orderBy = { deadline: 'asc' };
+      orderBy = [{ deadline: { sort: 'asc', nulls: 'last' } }, { lastVerifiedAt: 'desc' }];
     }
 
     // Execute queries in parallel
@@ -250,12 +254,19 @@ router.get('/stats', async (req, res, next) => {
       select: { lastVerifiedAt: true }
     });
 
+    const sched = getSchedulerStatus();
     res.json({
       success: true,
       totalOpen,
       totalCompanies,
       hiringCompanies,
-      lastVerifiedAt: latestVerified?.lastVerifiedAt || new Date()
+      lastVerifiedAt: latestVerified?.lastVerifiedAt || new Date(),
+      scheduler: {
+        isRefreshing: sched.isRunning,
+        lastRefreshedAt: sched.lastRunAt,
+        nextRefreshAt: sched.nextRunAt,
+        intervalMinutes: sched.intervalMinutes
+      }
     });
   } catch (error) {
     next(error);

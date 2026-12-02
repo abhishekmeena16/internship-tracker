@@ -181,9 +181,14 @@ export default function InternshipCard({ internship }) {
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
               Live ATS
             </span>
+          ) : internship.source === 'LINKEDIN_LIVE' || internship.source === 'LINKEDIN_VERIFIED' ? (
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded-full flex-shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span>
+              LinkedIn Live
+            </span>
           ) : (
             <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-600 bg-slate-50 border border-slate-200 px-1.5 py-0.5 rounded-full flex-shrink-0">
-              Verified
+              Direct ATS
             </span>
           )}
         </div>

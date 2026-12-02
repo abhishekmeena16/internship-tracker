@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
-import { fetchInternships } from '../../lib/api';
+import { fetchInternships, triggerLiveRefresh } from '../../lib/api';
 import SearchBar from '../../components/SearchBar';
 import FilterPanel from '../../components/FilterPanel';
 import InternshipCard from '../../components/InternshipCard';
@@ -54,10 +54,12 @@ function HomeContent() {
     });
   }, [searchParams]);
 
+  const [manualSyncing, setManualSyncing] = useState(false);
+
   const queryParams = {
     q: search || undefined,
-    page: isAuthenticated ? page : 1,
-    limit: isAuthenticated ? 18 : 6,
+    page,
+    limit: 200,
     location: filters.location || undefined,
     remote: filters.remoteOnly ? 'true' : undefined,
     minStipend: filters.minStipend || undefined,
@@ -69,12 +71,22 @@ function HomeContent() {
   };
 
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
-    queryKey: ['internships', queryParams, isAuthenticated],
+    queryKey: ['internships', queryParams],
     queryFn: () => fetchInternships(queryParams),
     placeholderData: (prev) => prev,
-    staleTime: 30000,
-    refetchInterval: 60000,
+    staleTime: 15000,
+    refetchInterval: (query) => (query.state.data?.meta?.isRefreshing ? 5000 : 30000),
   });
+
+  const handleTriggerLiveSync = async () => {
+    setManualSyncing(true);
+    try {
+      await triggerLiveRefresh();
+      await refetch();
+    } finally {
+      setTimeout(() => setManualSyncing(false), 1500);
+    }
+  };
 
   const handleFilterChange = (key, value) => {
     if (key === 'clear') {
@@ -115,9 +127,12 @@ function HomeContent() {
   };
 
   const totalResults = data?.pagination?.total || 0;
-  // Show 6 preview openings for guests, full page for authenticated users
   const allOpenings = data?.data || [];
-  const displayedOpenings = isAuthenticated ? allOpenings : allOpenings.slice(0, 6);
+  const displayedOpenings = allOpenings;
+  const isBackendRefreshing = Boolean(data?.meta?.isRefreshing || manualSyncing);
+  const lastRefreshedStr = data?.meta?.lastRefreshedAt
+    ? new Date(data.meta.lastRefreshedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+    : null;
 
   // Check if any filters are active
   const hasActiveFilters = Boolean(
@@ -141,7 +156,10 @@ function HomeContent() {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </span>
-            <span>Live Automated Tracker Active • Monitored Every 15m Across 1,000+ Companies • 100% Direct Apply Links</span>
+            <span>
+              Live Automated Tracker Active • Auto-Syncs Every 15m (ATS + LinkedIn) • 100% Direct Apply Links
+              {lastRefreshedStr ? ` • Last Sync: ${lastRefreshedStr}` : ''}
+            </span>
           </div>
           <h1 className="text-3xl md:text-5xl font-black mb-3 tracking-tight">
             Explore Tech Internship Openings
@@ -179,15 +197,15 @@ function HomeContent() {
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => refetch()}
-                  disabled={isFetching}
-                  title="Check live for newly opened internships"
+                  onClick={handleTriggerLiveSync}
+                  disabled={isFetching || isBackendRefreshing}
+                  title="Trigger immediate live ATS + LinkedIn crawl for newly opened internships"
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 transition-colors disabled:opacity-50"
                 >
-                  <svg className={`w-3.5 h-3.5 text-blue-600 ${isFetching ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className={`w-3.5 h-3.5 text-blue-600 ${(isFetching || isBackendRefreshing) ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                   </svg>
-                  <span>{isFetching ? 'Syncing...' : 'Live Sync'}</span>
+                  <span>{isBackendRefreshing ? 'Live Crawling...' : isFetching ? 'Syncing...' : 'Live Sync Now'}</span>
                 </button>
 
                 <div className="flex items-center gap-2">
@@ -294,32 +312,13 @@ function HomeContent() {
                   ))}
                 </div>
 
-                {/* Pagination: only for authenticated users who have unlocked full access */}
-                {isAuthenticated ? (
+                {/* Full Pagination across all active internships */}
+                {(data?.pagination?.totalPages || 1) > 1 && (
                   <Pagination 
                     currentPage={page} 
                     totalPages={data?.pagination?.totalPages || 1} 
                     onPageChange={setPage} 
                   />
-                ) : (
-                  /* Guest preview restriction gate */
-                  <div className="mt-10 bg-gradient-to-r from-blue-950 via-slate-900 to-indigo-950 rounded-2xl p-6 sm:p-8 text-white text-center shadow-xl border border-blue-800/80 relative overflow-hidden">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold mb-3">
-                      🔒 Preview Mode: 6 of {totalResults} Openings
-                    </div>
-                    <h3 className="text-xl sm:text-2xl font-black mb-2">
-                      Sign In to Unlock All {totalResults} Internships
-                    </h3>
-                    <p className="text-blue-100 text-xs sm:text-sm max-w-xl mx-auto mb-6 leading-relaxed">
-                      You are previewing 6 opportunities with login to apply restriction. Sign in or register for free with your email to unlock all {totalResults} verified CSE internships across India, browse full directory pages, and apply directly to employer ATS portals.
-                    </p>
-                    <Link
-                      href={`/login?redirect=${encodeURIComponent('/browse')}`}
-                      className="inline-block px-8 py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm rounded-xl shadow-lg transition-all hover:scale-105 active:scale-95"
-                    >
-                      Sign In to Unlock All {totalResults} Internships & Apply →
-                    </Link>
-                  </div>
                 )}
               </>
             ) : (

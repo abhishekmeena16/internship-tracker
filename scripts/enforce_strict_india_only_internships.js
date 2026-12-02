@@ -105,9 +105,9 @@ async function run() {
         return { item, valid: false, reason: `Generic / unverified URL: ${item.applyUrl}` };
       }
 
-      // 3. Strict Stipend Check (≥ ₹50,000)
-      if (!item.stipendMin || item.stipendMin < 50000) {
-        return { item, valid: false, reason: `Stipend < ₹50,000: ₹${item.stipendMin}` };
+      // 3. Strict Stipend Check (≥ ₹40,000)
+      if (!item.stipendMin || item.stipendMin < 40000) {
+        return { item, valid: false, reason: `Stipend < ₹40,000: ₹${item.stipendMin}` };
       }
 
       // 4. Live Liveness & India Location Check

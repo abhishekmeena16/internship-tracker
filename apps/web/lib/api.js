@@ -53,7 +53,7 @@ export const fetchInternships = async (params = {}) => {
         url.searchParams.append(key, value);
       }
     });
-    const res = await fetch(url.toString(), { next: { revalidate: 60 } });
+    const res = await fetch(url.toString(), { cache: 'no-store' });
     if (!res.ok) {
       console.error('Failed to fetch internships:', res.statusText);
       return { data: [], total: 0, page: 1, totalPages: 1 };
@@ -95,7 +95,7 @@ export const fetchCompanies = async (params = {}) => {
     Object.entries(params).forEach(([key, value]) => {
       if (value) url.searchParams.append(key, value);
     });
-    const res = await fetch(url.toString(), { next: { revalidate: 60 } });
+    const res = await fetch(url.toString(), { cache: 'no-store' });
     if (!res.ok) {
       console.error('Failed to fetch companies');
       return { data: [], total: 0 };
@@ -253,11 +253,23 @@ export const removeBookmark = async (internshipId, token) => {
  */
 export const fetchTrackerStats = async () => {
   try {
-    const res = await fetch(`${getApiUrl()}/api/internships/stats`, { next: { revalidate: 30 } });
+    const res = await fetch(`${getApiUrl()}/api/internships/stats`, { cache: 'no-store' });
     if (!res.ok) return null;
     return await res.json();
   } catch (e) {
     return null;
+  }
+};
+
+/**
+ * Trigger immediate live ATS + LinkedIn refresh on backend
+ */
+export const triggerLiveRefresh = async () => {
+  try {
+    const res = await fetch(`${getApiUrl()}/api/admin/ingest`, { method: 'POST', cache: 'no-store' });
+    return await res.json();
+  } catch (e) {
+    return { success: false, message: e.message };
   }
 };
 

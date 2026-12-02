@@ -18,7 +18,7 @@ export function isLegitimateInternshipTitle(title = '') {
   const nonInternExclude = /\b(senior|staff|principal|lead|director|manager|head of|vp|operations associate|recruitment coordinator|leadership development program|graduate program|full-time|associate product manager ii|engineer ii|engineer iii|executive|general manager)\b/i;
 
   // Non-tech / non-engineering exclusions
-  const nonTechExclude = /\b(human resources|hr\b|talent acquisition|recruiting|recruiter|people operations|people experience|payroll|sales\b|marketing\b|business development|bdr\b|sdr\b|content writing|social media|legal\b|accountant|accounting|finance intern)\b/i;
+  const nonTechExclude = /\b(human resources|hr\b|talent\s+acquisition|recruiting|recruiter|people\s+operations|people\s+experience|payroll|sales\b|marketing\b|business\s+development|bdr\b|sdr\b|content\s+writing|content\s*-?\s*intern|social\s+media|legal\b|accountant|accounting|finance\s+intern|financial\s+analyst|operations\s+management|inventory\s+management|trainer\s+intern|learning\s+experience|customer\s+operations|customer\s+success|client\s+onboarding|founder'?s?\s+office|revenue\s*&?\s*operations|product\s+specialist|product\s+management|graphic\s+design|event\s+management|helpdesk|tally\b|influencer|community\s+management|professional\s+services|index\s+(?:design|management)|ca[\s-]+intern|industrial\s+trainee|technician\s+apprentice)\b/i;
   if (nonTechExclude.test(t)) {
     return false;
   }
@@ -72,7 +72,7 @@ async function run() {
   console.log('================================================================\n');
 
   // STEP 1: Re-apply verified direct company mappings for high-tier tech companies
-  console.log('[1/5] Syncing verified direct requisitions for top employers (stipend >= ₹50,000)...');
+  console.log('[1/5] Syncing verified direct requisitions for top employers (stipend >= ₹40,000)...');
   for (const [compName, roles] of Object.entries(verifiedDirectCompanyMap)) {
     const comp = await prisma.company.findFirst({
       where: { name: { equals: compName, mode: 'insensitive' } }
@@ -81,8 +81,8 @@ async function run() {
     if (!comp) continue;
 
     for (const r of roles) {
-      // Must be >= 50,000
-      if (r.stipendMin < 50000) continue;
+      // Must be >= 40,000
+      if (r.stipendMin < 40000) continue;
 
       const now = new Date();
       const dedupHash = makeHash(`${comp.slug}|${r.applyUrl}`);
@@ -160,16 +160,16 @@ async function run() {
       continue;
     }
 
-    // 3. Stipend verification: must be >= ₹50,000/month
-    if (!item.stipendMin || item.stipendMin < 50000) {
-      idsToClose.push({ id: item.id, reason: `Stipend below ₹50,000: ₹${item.stipendMin || 0}` });
+    // 3. Stipend verification: must be >= ₹40,000/month
+    if (!item.stipendMin || item.stipendMin < 40000) {
+      idsToClose.push({ id: item.id, reason: `Stipend below ₹40,000: ₹${item.stipendMin || 0}` });
       continue;
     }
 
     candidatesForHttpCheck.push(item);
   }
 
-  console.log(`  - Disqualified by Title / Generic URL / Stipend < ₹50k: ${idsToClose.length}`);
+  console.log(`  - Disqualified by Title / Generic URL / Stipend < ₹40k: ${idsToClose.length}`);
   console.log(`  - Passed preliminary filter (to test HTTP liveness): ${candidatesForHttpCheck.length}`);
 
   // Batch close disqualified postings
